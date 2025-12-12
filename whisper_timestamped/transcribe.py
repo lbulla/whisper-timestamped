@@ -2970,6 +2970,7 @@ _PARAMETERS_TO_MODEL_NAME = {
     762321920: "medium",
     1541384960: "large",
     1541570560: "large-v3",
+    806958080: "large-v3-turbo",
 }
 
 
