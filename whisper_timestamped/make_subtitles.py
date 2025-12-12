@@ -3,9 +3,12 @@
 import json
 import string
 
-_punctuation = "".join(c for c in string.punctuation if c not in ["-", "'"]) + "。，！？：”、…"
+_punctuation = (
+    "".join(c for c in string.punctuation if c not in ["-", "'"]) + "。，！？：”、…"
+)
 
-def split_long_segments(segments, max_length, use_space = True):
+
+def split_long_segments(segments, max_length, use_space=True):
     new_segments = []
     for segment in segments:
         text = segment["text"]
@@ -39,17 +42,17 @@ def split_long_segments(segments, max_length, use_space = True):
                     if current_best_idx is not None:
                         text = current_text[:current_best_idx]
                         end = current_best_end
-                        current_text = current_text[current_best_idx+1:]
+                        current_text = current_text[current_best_idx + 1 :]
                         current_start = current_best_next_start
                     else:
                         text = current_text_before
-                        end = meta_words[i-1]["end"]
+                        end = meta_words[i - 1]["end"]
                         current_text = word
                         current_start = meta["start"]
 
                     current_best_idx = None
                     current_best_end = None
-                    current_best_next_start = None                        
+                    current_best_next_start = None
 
                     new_segments.append({"text": text, "start": start, "end": end})
 
@@ -57,14 +60,25 @@ def split_long_segments(segments, max_length, use_space = True):
                 if current_text and current_text[-1] in _punctuation:
                     current_best_idx = len(current_text)
                     current_best_end = meta["end"]
-                    current_best_next_start = meta_words[i+1]["start"] if i+1 < len(meta_words) else None
-            
+                    current_best_next_start = (
+                        meta_words[i + 1]["start"] if i + 1 < len(meta_words) else None
+                    )
+
             if len(current_text):
-                new_segments.append({"text": current_text, "start": current_start, "end": segment["end"]})
-            
+                new_segments.append(
+                    {
+                        "text": current_text,
+                        "start": current_start,
+                        "end": segment["end"],
+                    }
+                )
+
     return new_segments
 
-def format_timestamp(seconds: float, always_include_hours: bool = False, decimal_marker: str = '.'):
+
+def format_timestamp(
+    seconds: float, always_include_hours: bool = False, decimal_marker: str = "."
+):
     assert seconds >= 0, "non-negative timestamp expected"
     milliseconds = round(seconds * 1000.0)
 
@@ -78,7 +92,10 @@ def format_timestamp(seconds: float, always_include_hours: bool = False, decimal
     milliseconds -= seconds * 1_000
 
     hours_marker = f"{hours:02d}:" if always_include_hours or hours > 0 else ""
-    return f"{hours_marker}{minutes:02d}:{seconds:02d}{decimal_marker}{milliseconds:03d}"
+    return (
+        f"{hours_marker}{minutes:02d}:{seconds:02d}{decimal_marker}{milliseconds:03d}"
+    )
+
 
 def write_vtt(result, file):
     print("WEBVTT\n", file=file)
@@ -89,6 +106,7 @@ def write_vtt(result, file):
             file=file,
             flush=True,
         )
+
 
 def write_srt(result, file):
     for i, segment in enumerate(result, start=1):
@@ -102,27 +120,49 @@ def write_srt(result, file):
             flush=True,
         )
 
-def cli():
 
-    import os
+def cli():
     import argparse
+    import os
 
     supported_formats = ["srt", "vtt"]
 
     parser = argparse.ArgumentParser(
-        description='Convert .word.json transcription files (output of whisper_timestamped) to srt or vtt, being able to cut long segments',
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter
+        description="Convert .word.json transcription files (output of whisper_timestamped) to srt or vtt, being able to cut long segments",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    parser.add_argument('input', type=str, help='Input json file, or input folder')
-    parser.add_argument('output', type=str, help='Output srt or vtt file, or output folder')
-    parser.add_argument('--max_length', default=200, help='Maximum length of a segment in characters', type=int)
-    parser.add_argument('--format', type=str, default="all", help='Output format (if the output is a folder, i.e. not a file with an explicit extension)', choices= supported_formats + ["all"])
+    parser.add_argument("input", type=str, help="Input json file, or input folder")
+    parser.add_argument(
+        "output", type=str, help="Output srt or vtt file, or output folder"
+    )
+    parser.add_argument(
+        "--max_length",
+        default=200,
+        help="Maximum length of a segment in characters",
+        type=int,
+    )
+    parser.add_argument(
+        "--format",
+        type=str,
+        default="all",
+        help="Output format (if the output is a folder, i.e. not a file with an explicit extension)",
+        choices=supported_formats + ["all"],
+    )
     args = parser.parse_args()
 
-    if os.path.isdir(args.input) or not max([args.output.endswith(e) for e in supported_formats]):
-        input_files = [f for f in os.listdir(args.input) if f.endswith(".words.json")] if os.path.isdir(args.input) else [os.path.basename(args.input)]
+    if os.path.isdir(args.input) or not max(
+        [args.output.endswith(e) for e in supported_formats]
+    ):
+        input_files = (
+            [f for f in os.listdir(args.input) if f.endswith(".words.json")]
+            if os.path.isdir(args.input)
+            else [os.path.basename(args.input)]
+        )
         extensions = [args.format] if args.format != "all" else ["srt", "vtt"]
-        output_files = [[os.path.join(args.output, f[:-11] + "." + e) for e in extensions] for f in input_files]
+        output_files = [
+            [os.path.join(args.output, f[:-11] + "." + e) for e in extensions]
+            for f in input_files
+        ]
         if os.path.isdir(args.input):
             input_files = [os.path.join(args.input, f) for f in input_files]
         else:
@@ -142,7 +182,9 @@ def cli():
         if args.max_length:
             language = transcript["language"]
             use_space = language not in ["zh", "ja", "th", "lo", "my"]
-            segments = split_long_segments(segments, args.max_length, use_space=use_space)
+            segments = split_long_segments(
+                segments, args.max_length, use_space=use_space
+            )
         for output in outputs:
             if output.endswith(".srt"):
                 with open(output, "w", encoding="utf-8") as f:
@@ -152,6 +194,7 @@ def cli():
                     write_vtt(segments, file=f)
             else:
                 raise RuntimeError(f"Unknown output format for {output}")
+
 
 if __name__ == "__main__":
     cli()
