@@ -8,6 +8,8 @@ __version__ = "1.15.9"
 # Set some environment variables
 import os
 
+from tqdm import tqdm
+
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = (
     "1"  # Remove warning "This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN)..."
 )
@@ -1435,7 +1437,7 @@ def _transcribe_timestamped_naive(
         words = []
         previous_end = 0
         whisper_segments = transcription["segments"]
-        for i_segment, segment in enumerate(whisper_segments):
+        for i_segment, segment in tqdm(enumerate(whisper_segments), unit="segment"):
             # Note: this could also be a fix to issue #61 where a "<|te|>" token was predicted
             # segment["tokens"] = [t for t in segment["tokens"] if t < tokenizer.eot or t >= tokenizer.timestamp_begin]
 
